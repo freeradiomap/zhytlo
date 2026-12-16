@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>«Безхазяйне» житло: мапа</title>
+<meta name="description" content="Мапа житла на окупованій частині Донецької області, яке окупаційні адміністрації внесли до списків «безхазяйного». Пошук за адресою, дати, джерела.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="map" aria-label="Мапа будинків"></main>
+
+<section class="panel" id="panel" aria-label="Про мапу й пошук">
+  <header class="intro">
+    <h1>«Безхазяйне» житло</h1>
+    <p class="lead"><strong id="total">—</strong> <span id="totalWord">помешкань</span> на окупованій частині Донецької області окупаційні адміністрації внесли до списків «безхазяйного» майна.</p>
+  </header>
+
+  <div class="search" role="search">
+    <label for="q">Знайти будинок</label>
+    <input id="q" type="text" placeholder="Наприклад, Казанцева 31, кв. 5" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <button id="clear" type="button" aria-label="Очистити пошук" hidden>×</button>
+    <ul id="results" role="listbox" aria-label="Знайдені адреси" hidden></ul>
+    <p id="empty" class="empty" role="status" hidden>У зібраних списках такої адреси немає. Це не доводить, що її не оголошували «безхазяйною»: списки зібрано не всі.</p>
+  </div>
+
+  <div class="more" id="more">
+    <div class="legend" aria-label="Легенда">
+      <h2>Помешкань у будинку</h2>
+      <ol id="legend"></ol>
+      <p>Цифра на будинку зблизька: кількість помешкань, а не його номер.</p>
+    </div>
+    <label class="check"><input type="checkbox" id="rough"> <span>Показати ще <b id="roughN"></b>, де відома лише вулиця або населений пункт</span></label>
+    <h2>Громади</h2>
+    <ul class="places" id="places"></ul>
+    <details>
+      <summary>Звідки дані</summary>
+      <p>Адреси зібрано з оголошень і постанов на сайтах окупаційних адміністрацій (зокрема з копій у Web Archive) та з Telegram-каналів. Найновіша публікація: <span id="updated"></span>.</p>
+      <p>Дата в картці означає день публікації, а не день, коли житло комусь передали: про передачу в цих списках не пишуть.</p>
+      <p>Та сама квартира, записана під старою й новою назвою вулиці, рахується один раз. Помешкання, щодо яких процедуру припинили, входять у загальну кількість, а в картці показані окремо.</p>
+      <p>Частину списків розпізнано зі сканів і фото, тож у номерах будинків можливі помилки. Контури будинків узято з OpenStreetMap: зруйновані й знесені будинки можуть досі бути на мапі.</p>
+    </details>
+  </div>
+  <button class="toggle" id="toggle" type="button" aria-expanded="false" aria-controls="more">Легенда, громади, джерела</button>
+</section>
+
+<aside class="card" id="card" aria-live="polite" tabindex="-1" hidden></aside>
+<div class="tip" id="tip" hidden></div>
+<noscript>Для мапи потрібен JavaScript.</noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+<script src="data/buildings.js"></script>
+<script src="data/outlines.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
