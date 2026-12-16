@@ -211,9 +211,10 @@ function render() {
     ${PLACE_NOTE[b.t] ? `<p class="note">${PLACE_NOTE[b.t]}</p>` : ""}
     <h3>Джерела: ${pubs.length}</h3>
     <ul class="pubs">${pubs.slice(0, shown).map(([d, s, n, k]) => {
-      const [url, who, num, signer] = DATA.sources[k];
+      const [url, who, num, signer, copy] = DATA.sources[k];
       return `<li><time>${d ? date(d) : "Без дати"}</time>: ${esc(DATA.stages[s])}${n ? `, ${n}&nbsp;кв.` : ""}
-        <p>${num ? `Постанова № ${esc(num)}${signer ? `, ${esc(signer)}` : ""}. ` : ""}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(who)}</a></p></li>`; }).join("")}</ul>
+        <p>${num ? `Постанова № ${esc(num)}${signer ? `, ${esc(signer)}` : ""}. ` : ""}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(who)}</a>${
+        copy ? ` · <a href="${esc(copy)}" target="_blank" rel="noopener noreferrer">збережена копія</a>` : ""}</p></li>`; }).join("")}</ul>
     ${pubs.length > shown ? `<button class="link" type="button" id="all">Показати ще ${pubs.length - shown}</button>` : ""}`;
   $("card").querySelector(".x").onclick = close;
   if ($("all")) $("all").onclick = () => { shown = Infinity; render(); };
@@ -331,7 +332,7 @@ $("places").addEventListener("click", (e) => {
 function panel(on) {
   $("panel").hidden = !on;
   $("reopen").hidden = on;
-  $(on ? "hide" : "reopen").focus({ preventScroll: true });
+  (on ? q : $("reopen")).focus({ preventScroll: true }); // «Знайти адресу» одразу ставить курсор у пошук
 }
 $("hide").onclick = () => panel(false);
 $("reopen").onclick = () => panel(true);

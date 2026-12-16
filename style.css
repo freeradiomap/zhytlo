@@ -26,7 +26,7 @@ button, input { font: inherit; color: inherit; }
 .panel { top: var(--gap); left: var(--gap); width: 340px; max-height: calc(100% - 2 * var(--gap)); display: flex; flex-direction: column; }
 .intro { padding: 18px 20px 14px; }
 .intro h1 { padding-right: 30px; }
-.reopen { position: absolute; z-index: 2; top: var(--gap); left: var(--gap); min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; color: var(--red); cursor: pointer; }
+.reopen { position: absolute; z-index: 2; top: var(--gap); left: var(--gap); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; color: var(--red); cursor: pointer; }
 .reopen:hover { background: #fbeeec; }
 h1 { font-size: 23px; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
 .lead { margin-top: 8px; color: var(--muted); }
