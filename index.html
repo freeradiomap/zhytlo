@@ -6,7 +6,7 @@
 <title>«Безхазяйне» житло: мапа</title>
 <meta name="description" content="Мапа житла на окупованій частині Донецької області, яке окупаційні адміністрації внесли до списків «безхазяйного». Пошук за адресою, дати, джерела.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="map" aria-label="Мапа будинків"></main>
@@ -33,7 +33,7 @@
       <ol id="legend"></ol>
       <p>Цифра на будинку зблизька: кількість помешкань, а не його номер.</p>
     </div>
-    <label class="check"><input type="checkbox" id="rough"> <span>Показати ще <b id="roughN"></b>, де відома лише вулиця або населений пункт</span></label>
+    <label class="check"><input type="checkbox" id="rough"> <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1l7 7-7 7-7-7z"/></svg> <span>Показати ще <b id="roughN"></b>, де відома лише вулиця або населений пункт</span></label>
     <h2>Громади</h2>
     <ul class="places" id="places"></ul>
     <details>
@@ -63,6 +63,6 @@
 <script src="data/oblast.js?v=2"></script>
 <script src="data/buildings.js?v=3"></script>
 <script src="data/outlines.js?v=2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

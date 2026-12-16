@@ -15,6 +15,7 @@ const STATUS = [ // порядок як у полі «c»
   ["виявлено", "#f4a08a"], ["на обліку", "#e2543f"], ["визнано «безхазяйним»", "#a50f15"],
   ["муніципальна власність", "#4d0008"], ["процедуру припинено", "#8b9399"], ["стадію не вказано", "#cfc4c1"],
 ];
+const ROUGH = "#1552a0"; // приблизні адреси; той самий колір у style.css (--blue)
 const OUTLINE_ZOOM = 13.5;
 const REGION = [[36.54, 46.86], [39.1, 49.24]]; // уся Донецька область
 const DATA = window.HOUSING, B = DATA.buildings;
@@ -48,6 +49,15 @@ const map = new maplibregl.Map({
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
+function rhomb() {
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = c.height = 48;
+  g.moveTo(24, 4); g.lineTo(44, 24); g.lineTo(24, 44); g.lineTo(4, 24); g.closePath();
+  g.fillStyle = ROUGH; g.fill();
+  g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "#fff"; g.stroke();
+  return g.getImageData(0, 0, 48, 48);
+}
+
 function pad() {
   const shut = $("panel").hidden;
   return small() ? { top: shut ? 70 : 190, bottom: 30, left: 20, right: 20 } : { top: 40, bottom: 40, left: shut ? 40 : 390, right: 40 };
@@ -75,9 +85,12 @@ map.on("style.load", () => {
     "line-color": "#b3121d", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.8, 10, 3],
     "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 1, 13, 0] } });
 
-  map.addLayer({ id: "rough", type: "circle", source: "rough", layout: { visibility: "none", "circle-sort-key": ["get", "n"] }, paint: {
-    "circle-color": "rgba(255,255,255,.75)", "circle-stroke-color": "#8d7c7a", "circle-stroke-width": 1.4,
-    "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.4, 14, 5.5] } });
+  // приблизні адреси: сині ромби, щоб не плутати з будинками
+  map.addImage("rhomb", rhomb(), { pixelRatio: 2 });
+  const grow = (k) => ["step", ["get", "n"], k, 6, k * 1.25, 21, k * 1.5];
+  map.addLayer({ id: "rough", type: "symbol", source: "rough", layout: { visibility: "none", "symbol-sort-key": ["get", "n"],
+    "icon-image": "rhomb", "icon-allow-overlap": true, "icon-ignore-placement": true,
+    "icon-size": ["interpolate", ["linear"], ["zoom"], 7, grow(0.42), 10, grow(0.6), 14, grow(0.95)] } });
   map.addLayer({ id: "outlines", type: "fill", source: "outlines", minzoom: OUTLINE_ZOOM, paint: { "fill-color": color } });
   map.addLayer({ id: "outlines-edge", type: "line", source: "outlines", minzoom: OUTLINE_ZOOM, paint: {
     "line-color": "#3b0006", "line-width": ["case", ["boolean", ["feature-state", "on"], false], 3, 0.7] } });
