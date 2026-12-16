@@ -33,6 +33,14 @@ const homes = (n) => plural(n, "помешкання", "помешкання", "
 const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const date = (s) => { const [y, m, d] = s.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 const title = (b) => b.u || b.a;
+// приблизні адреси однієї вулиці стоять в одній точці: pile(i) — усі, що лежать разом з i
+const PILES = new Map();
+B.forEach((b, i) => { if (b.t > 2) { const k = b.p.join(); PILES.has(k) ? PILES.get(k).push(i) : PILES.set(k, [i]); } });
+const pile = (i) => (B[i].t > 2 ? PILES.get(B[i].p.join()) : [i]);
+const sum = (ids) => ids.reduce((s, i) => s + B[i].n, 0);
+const street = (b) => title(b).replace(/,[^,]*$/, "");
+const pileName = (ids) => (new Set(ids.map((i) => street(B[i]))).size === 1 ? street(B[ids[0]]) : B[ids[0]].t === 4 ? "Вулиці не знайдено" : "Різні назви однієї вулиці");
+const addresses = (n) => plural(n, "адреса", "адреси", "адрес");
 
 /* ---------- Мапа ---------- */
 
@@ -133,7 +141,7 @@ map.on("click", (e) => {
   const i = hit(e);
   flat = "";
   if (i === null) return close();
-  open(i);
+  pile(i).length > 1 ? openPile(i) : open(i);
   // якщо картка закрила сам будинок, зсуваємо мапу
   const card = $("card").getBoundingClientRect(), { x, y } = e.point;
   if (small() ? y > card.top - 20 : x > card.left - 20 && y < card.bottom + 20) {
@@ -145,7 +153,9 @@ map.on("mousemove", (e) => {
   map.getCanvas().style.cursor = i === null ? "" : "pointer";
   tip.hidden = i === null || matchMedia("(pointer: coarse)").matches;
   if (tip.hidden) return;
-  tip.innerHTML = `${esc(title(B[i]))}<br><b>${B[i].n}</b> ${homes(B[i].n)}`;
+  const all = pile(i), n = sum(all);
+  tip.innerHTML = all.length > 1 ? `${esc(pileName(all))}<br><b>${all.length}</b> ${addresses(all.length)}, <b>${n}</b> ${homes(n)}`
+    : `${esc(title(B[i]))}<br><b>${n}</b> ${homes(n)}`;
   tip.style.left = `${Math.min(Math.max(e.point.x, 130), innerWidth - 130)}px`;
   tip.style.top = `${e.point.y}px`;
 });
@@ -165,17 +175,41 @@ function open(i, { fly = false } = {}) {
   mark(i);
   shown = 8;
   render();
-  const card = $("card");
-  card.hidden = false;
-  card.scrollTop = 0;
-  card.focus({ preventScroll: true });
-  fold(false);
-  history.replaceState(null, "", `#${B[i].id}`);
+  showCard(`#${B[i].id}`);
   if (fly) {
     if (B[i].t > 2 && !$("rough").checked) { $("rough").checked = true; $("rough").dispatchEvent(new Event("change")); }
     const p = small() ? { top: $("panel").hidden ? 60 : 150, bottom: innerHeight * 0.5, left: 0, right: 0 } : { top: 0, bottom: 0, left: $("panel").hidden ? 0 : 360, right: 380 };
     map.flyTo({ center: B[i].p, zoom: B[i].t > 2 ? 14 : 16.5, padding: p, duration: calm() ? 0 : 1600 });
   }
+}
+
+function showCard(hash) {
+  const card = $("card");
+  card.hidden = false;
+  card.scrollTop = 0;
+  card.focus({ preventScroll: true });
+  fold(false);
+  history.replaceState(null, "", hash || location.pathname + location.search);
+}
+
+// список усіх адрес, що стоять в одній точці
+function openPile(i) {
+  const ids = [...pile(i)].sort((x, y) => title(B[x]).localeCompare(title(B[y]), "uk", { numeric: true }));
+  const b = B[i], n = sum(ids), names = ids.map((k) => title(B[k]).toLowerCase());
+  const twin = (k) => names.filter((x) => x === title(B[k]).toLowerCase()).length > 1; // схожі підписи розрізняємо записом зі списку
+  mark(null);
+  $("card").innerHTML = `
+    <button class="x" type="button" aria-label="Закрити картку">×</button>
+    <h2>${esc(pileName(ids))}</h2>
+    <p class="sub">${esc(DATA.communities[b.g].name)}${b.t === 4 && b.s ? `. Населений пункт у списках: ${esc(b.s)}` : ""}</p>
+    <p class="count"><strong>${nf.format(n)}</strong> ${homes(n)} у списках</p>
+    <p class="note">${b.t === 4 ? "Цих вулиць немає в OpenStreetMap, тому адреси стоять в одній точці населеного пункту." : "Місце будинків невідоме, тому всі ці адреси стоять в одній точці посередині вулиці."}</p>
+    <h3>Адреси: ${ids.length}</h3>
+    <ul class="places pile">${ids.map((k) => `<li><button type="button" data-i="${k}"><span>${esc(title(B[k]))}${
+      title(B[k]).includes(",") ? "" : " (без номера будинку)"}${twin(k) ? `<small>У списках: ${esc(B[k].a)}</small>` : ""}</span><span aria-label="${B[k].n} ${homes(B[k].n)}">${nf.format(B[k].n)}</span></button></li>`).join("")}</ul>`;
+  $("card").querySelector(".x").onclick = close;
+  $("card").querySelector(".pile").onclick = (e) => { const t = e.target.closest("button"); if (t) { flat = ""; open(+t.dataset.i); } };
+  showCard("");
 }
 
 function mark(i) {
@@ -211,6 +245,7 @@ function render() {
   const first = b.d ? date(b.d) : b.r ? `не пізніше ${date(b.r)}` : "невідома";
   $("card").innerHTML = `
     <button class="x" type="button" aria-label="Закрити картку">×</button>
+    ${pile(current).length > 1 ? `<button class="link back" type="button" id="back">← Усі адреси тут: ${pile(current).length}</button>` : ""}
     <h2>${esc(title(b))}</h2>
     <p class="sub">${esc(place)}${b.u ? `. У списках: ${esc(b.a)}` : ""}</p>
     <p class="count"><strong>${nf.format(b.n)}</strong> ${homes(b.n)} у списках</p>
@@ -224,12 +259,12 @@ function render() {
     ${PLACE_NOTE[b.t] ? `<p class="note">${PLACE_NOTE[b.t]}</p>` : ""}
     <h3>Джерела: ${pubs.length}</h3>
     <ul class="pubs">${pubs.slice(0, shown).map(([d, s, n, k]) => {
-      const [url, who, num, signer, copy] = DATA.sources[k];
+      const [url, who, num, signer] = DATA.sources[k];
       return `<li><time>${d ? date(d) : "Без дати"}</time>: ${esc(DATA.stages[s])}${n ? `, ${n}&nbsp;кв.` : ""}
-        <p>${num ? `Постанова № ${esc(num)}${signer ? `, ${esc(signer)}` : ""}. ` : ""}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(who)}</a>${
-        copy ? ` · <a href="${esc(copy)}" target="_blank" rel="noopener noreferrer">збережена копія</a>` : ""}</p></li>`; }).join("")}</ul>
+        <p>${num ? `Постанова № ${esc(num)}${signer ? `, ${esc(signer)}` : ""}. ` : ""}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(who)}</a></p></li>`; }).join("")}</ul>
     ${pubs.length > shown ? `<button class="link" type="button" id="all">Показати ще ${pubs.length - shown}</button>` : ""}`;
   $("card").querySelector(".x").onclick = close;
+  if ($("back")) $("back").onclick = () => openPile(current);
   if ($("all")) $("all").onclick = () => { shown = Infinity; render(); };
 }
 
