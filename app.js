@@ -1,6 +1,6 @@
 "use strict";
 /* Мапа «безхазяйного» житла.
-   Дані: data/buildings.js і data/outlines.js, створені скриптом. Вручну не редагувати.
+   Дані: data/buildings.js, data/outlines.js і data/oblast.js, створені скриптами. Вручну не редагувати.
    Кольори й межі класів — у CLASSES, з них будуються і мапа, і легенда. */
 
 const CLASSES = [
@@ -16,7 +16,7 @@ const STATUS = [ // порядок як у полі «c»
   ["муніципальна власність", "#4d0008"], ["процедуру припинено", "#8b9399"], ["стадію не вказано", "#cfc4c1"],
 ];
 const OUTLINE_ZOOM = 13.5;
-const REGION = [[36.75, 46.85], [39.05, 48.45]];
+const REGION = [[36.54, 46.86], [39.1, 49.24]]; // уся Донецька область
 const DATA = window.HOUSING, B = DATA.buildings;
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat("uk-UA");
@@ -43,13 +43,14 @@ const collection = (features) => ({ type: "FeatureCollection", features });
 const map = new maplibregl.Map({
   container: "map", style: "https://tiles.openfreemap.org/styles/positron",
   bounds: REGION, fitBoundsOptions: { padding: pad() }, minZoom: 6, maxZoom: 19, dragRotate: false, pitchWithRotate: false,
-  maxBounds: [[33, 45], [42.5, 50.5]], attributionControl: { compact: true, customAttribution: "Контури будинків © OpenStreetMap" },
+  maxBounds: [[33, 45], [42.5, 50.5]], attributionControl: { compact: true, customAttribution: "Контури будинків і межа області © OpenStreetMap" },
 });
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
 function pad() {
-  return small() ? { top: 190, bottom: 30, left: 20, right: 20 } : { top: 40, bottom: 40, left: 390, right: 40 };
+  const shut = $("panel").hidden;
+  return small() ? { top: shut ? 70 : 190, bottom: 30, left: 20, right: 20 } : { top: 40, bottom: 40, left: shut ? 40 : 390, right: 40 };
 }
 
 map.once("load", () => { if (small()) document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); });
@@ -68,6 +69,11 @@ map.on("style.load", () => {
     type: "Feature", id: i, properties: { i, n: B[i].n }, geometry: { type: "Polygon", coordinates: [ring] } }))) });
   map.addSource("communities", { type: "geojson", data: collection(DATA.communities.map((c) => ({
     type: "Feature", properties: { text: `${c.name}\n${nf.format(c.n)}`, n: c.n }, geometry: { type: "Point", coordinates: c.p } }))) });
+
+  map.addSource("oblast", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: window.OBLAST } } });
+  map.addLayer({ id: "oblast", type: "line", source: "oblast", maxzoom: 13, layout: { "line-join": "round", "line-cap": "round" }, paint: {
+    "line-color": "#b3121d", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.8, 10, 3],
+    "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, 1, 13, 0] } });
 
   map.addLayer({ id: "rough", type: "circle", source: "rough", layout: { visibility: "none", "circle-sort-key": ["get", "n"] }, paint: {
     "circle-color": "rgba(255,255,255,.75)", "circle-stroke-color": "#8d7c7a", "circle-stroke-width": 1.4,
@@ -154,7 +160,7 @@ function open(i, { fly = false } = {}) {
   history.replaceState(null, "", `#${B[i].id}`);
   if (fly) {
     if (B[i].t > 2 && !$("rough").checked) { $("rough").checked = true; $("rough").dispatchEvent(new Event("change")); }
-    const p = small() ? { top: 150, bottom: innerHeight * 0.5, left: 0, right: 0 } : { top: 0, bottom: 0, left: 360, right: 380 };
+    const p = small() ? { top: $("panel").hidden ? 60 : 150, bottom: innerHeight * 0.5, left: 0, right: 0 } : { top: 0, bottom: 0, left: $("panel").hidden ? 0 : 360, right: 380 };
     map.flyTo({ center: B[i].p, zoom: B[i].t > 2 ? 14 : 16.5, padding: p, duration: calm() ? 0 : 1600 });
   }
 }
@@ -188,7 +194,7 @@ function render() {
   const b = B[current], place = DATA.communities[b.g].name;
   const parts = b.c.map((n, k) => ({ n, name: STATUS[k][0], color: STATUS[k][1] })).filter((s) => s.n);
   const pubs = [...b.q].sort((x, y) => (y[0] || "0").localeCompare(x[0] || "0"));
-  const signers = [...new Set(b.q.map((q) => DATA.sources[q[3]][4]).filter(Boolean))];
+  const signers = [...new Set(b.q.map((q) => DATA.sources[q[3]][3]).filter(Boolean))];
   const first = b.d ? date(b.d) : b.r ? `не пізніше ${date(b.r)}` : "невідома";
   $("card").innerHTML = `
     <button class="x" type="button" aria-label="Закрити картку">×</button>
@@ -205,10 +211,9 @@ function render() {
     ${PLACE_NOTE[b.t] ? `<p class="note">${PLACE_NOTE[b.t]}</p>` : ""}
     <h3>Джерела: ${pubs.length}</h3>
     <ul class="pubs">${pubs.slice(0, shown).map(([d, s, n, k]) => {
-      const [url, archive, who, num, signer] = DATA.sources[k];
+      const [url, who, num, signer] = DATA.sources[k];
       return `<li><time>${d ? date(d) : "Без дати"}</time>: ${esc(DATA.stages[s])}${n ? `, ${n}&nbsp;кв.` : ""}
-        <p>${num ? `Постанова № ${esc(num)}${signer ? `, ${esc(signer)}` : ""}. ` : ""}${
-        archive ? `<a href="${esc(archive)}" target="_blank" rel="noopener noreferrer">Копія в архіві</a> · ` : ""}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(who)}</a></p></li>`; }).join("")}</ul>
+        <p>${num ? `Постанова № ${esc(num)}${signer ? `, ${esc(signer)}` : ""}. ` : ""}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(who)}</a></p></li>`; }).join("")}</ul>
     ${pubs.length > shown ? `<button class="link" type="button" id="all">Показати ще ${pubs.length - shown}</button>` : ""}`;
   $("card").querySelector(".x").onclick = close;
   if ($("all")) $("all").onclick = () => { shown = Infinity; render(); };
@@ -322,6 +327,15 @@ $("places").addEventListener("click", (e) => {
   fold(false);
   map.flyTo({ center: c.p, zoom: 11.7, padding: pad(), duration: calm() ? 0 : 1400 });
 });
+// панель можна закрити, щоб бачити всю мапу
+function panel(on) {
+  $("panel").hidden = !on;
+  $("reopen").hidden = on;
+  $(on ? "hide" : "reopen").focus({ preventScroll: true });
+}
+$("hide").onclick = () => panel(false);
+$("reopen").onclick = () => panel(true);
+
 // на телефоні легенда й громади сховані за кнопкою
 function fold(on) {
   $("panel").classList.toggle("open", on);

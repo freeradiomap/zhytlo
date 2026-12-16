@@ -25,6 +25,9 @@ button, input { font: inherit; color: inherit; }
 }
 .panel { top: var(--gap); left: var(--gap); width: 340px; max-height: calc(100% - 2 * var(--gap)); display: flex; flex-direction: column; }
 .intro { padding: 18px 20px 14px; }
+.intro h1 { padding-right: 30px; }
+.reopen { position: absolute; z-index: 2; top: var(--gap); left: var(--gap); min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; color: var(--red); cursor: pointer; }
+.reopen:hover { background: #fbeeec; }
 h1 { font-size: 23px; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
 .lead { margin-top: 8px; color: var(--muted); }
 .lead strong { color: var(--red); font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -61,11 +64,13 @@ h2 { font-size: 13px; font-weight: 650; margin-bottom: 8px; }
 .places li + li { border-top: 1px solid var(--line); }
 details { margin-top: 18px; }
 summary { font-weight: 650; font-size: 13px; cursor: pointer; padding: 4px 0; }
-details p { margin-top: 8px; color: var(--muted); }
+.about { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.about li { margin-top: 7px; }
+.about b { font-weight: 600; color: var(--ink); }
 
 .card { top: var(--gap); right: var(--gap); width: 360px; max-height: calc(100% - var(--gap) - 130px); overflow-y: auto; padding: 18px 20px 20px; }
 .card:focus { outline: none; }
-.card .x { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; }
+.x { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; }
 .card h2 { font-size: 20px; line-height: 1.2; margin: 0 34px 2px 0; letter-spacing: -.01em; }
 .card .sub { color: var(--muted); }
 .count { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 10px; font-size: 15px; }
@@ -99,6 +104,7 @@ a { color: var(--red); text-underline-offset: 2px; }
   :root { --gap: 8px; }
   .panel { width: auto; right: var(--gap); max-height: 62%; }
   .intro { padding: 12px 14px 8px; }
+  .panel .x { top: 2px; right: 2px; }
   h1 { font-size: 18px; }
   .lead { font-size: 13px; line-height: 1.35; margin-top: 3px; }
   .lead strong { font-size: 14px; }
